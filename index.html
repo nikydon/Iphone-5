@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iPhone 5 Photo Filter</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0e0e10;
+  --surface: #1a1a1f;
+  --surface2: #24242b;
+  --border: #33333a;
+  --text: #e8e8ed;
+  --text-dim: #8888a0;
+  --accent: #a78bfa;
+  --accent-hover: #c4b5fd;
+  --radius: 12px;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+header {
+  text-align: center;
+  padding: 2.5rem 1rem 1rem;
+  max-width: 600px;
+}
+
+header h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.3rem;
+}
+
+header p {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+main {
+  width: 100%;
+  max-width: 1200px;
+  padding: 1rem;
+  flex: 1;
+}
+
+/* Upload Zone */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 3.5rem 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  background: var(--surface);
+  margin-bottom: 1.5rem;
+}
+
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--accent);
+  background: var(--surface2);
+}
+
+.upload-zone svg {
+  display: block;
+  margin: 0 auto 1rem;
+  opacity: 0.5;
+}
+
+.upload-zone .label { font-size: 1rem; font-weight: 500; margin-bottom: 0.3rem; }
+.upload-zone .sub { font-size: 0.8rem; color: var(--text-dim); }
+
+input[type=file] { display: none; }
+
+/* Controls */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+  margin-bottom: 1.5rem;
+}
+
+.controls.hidden { display: none; }
+
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.control-group label {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.preset-btn {
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.preset-btn:hover { border-color: var(--accent); color: var(--text); }
+.preset-btn.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
+
+.slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.slider-wrap input[type=range] {
+  width: 130px;
+  accent-color: var(--accent);
+}
+
+.slider-val {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  min-width: 2.5ch;
+  text-align: right;
+}
+
+.view-toggle {
+  margin-left: auto;
+  display: flex;
+  gap: 0.3rem;
+}
+
+.view-toggle button {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.view-toggle button:hover { border-color: var(--accent); color: var(--text); }
+.view-toggle button.active { background: var(--surface2); color: var(--text); border-color: var(--accent); }
+
+.action-btns {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn {
+  padding: 0.45rem 1.1rem;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-primary { background: var(--accent); color: #111; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { border-color: var(--accent); }
+
+/* Image Display */
+.image-display { display: none; margin-bottom: 1.5rem; }
+.image-display.visible { display: block; }
+
+.image-wrapper {
+  position: relative;
+  background: var(--surface);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Side by side */
+.side-by-side {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.side-by-side .panel {
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.side-by-side .panel-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  padding: 0.6rem;
+  align-self: flex-start;
+}
+
+.side-by-side canvas, .side-by-side img {
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  display: block;
+}
+
+/* Toggle view */
+.toggle-view {
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  background: var(--surface);
+}
+
+.toggle-view canvas {
+  max-width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+  display: block;
+}
+
+.toggle-view .toggle-label {
+  position: absolute;
+  top: 0.7rem;
+  left: 0.9rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  background: rgba(0,0,0,0.6);
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+}
+
+.toggle-switch-wrap {
+  text-align: center;
+  margin-top: 0.7rem;
+}
+
+.toggle-switch-wrap button {
+  padding: 0.4rem 1.2rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.toggle-switch-wrap button:hover { border-color: var(--accent); color: var(--text); }
+
+/* Processing overlay */
+.processing-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+}
+
+.processing-overlay.visible { display: flex; }
+
+.processing-box {
+  background: var(--surface);
+  padding: 2rem 3rem;
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.processing-box .spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 1rem;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.processing-box p { font-size: 0.9rem; color: var(--text-dim); }
+
+footer {
+  padding: 1.5rem;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+@media (max-width: 700px) {
+  .side-by-side { grid-template-columns: 1fr; }
+  .controls { flex-direction: column; align-items: stretch; }
+  .view-toggle { margin-left: 0; justify-content: center; }
+  .action-btns { justify-content: center; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>iPhone 5 Photo Filter</h1>
+  <p>Transform modern photos to look like they were taken on an iPhone 5. Drop an image below to get started.</p>
+</header>
+
+<main>
+  <div class="upload-zone" id="uploadZone">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="17 8 12 3 7 8"/>
+      <line x1="12" y1="3" x2="12" y2="15"/>
+    </svg>
+    <div class="label">Drop an image here or click to upload</div>
+    <div class="sub">Supports JPEG, PNG, WebP</div>
+  </div>
+  <input type="file" id="fileInput" accept="image/*">
+
+  <div class="controls hidden" id="controls">
+    <div class="control-group">
+      <label>Intensity:</label>
+      <button class="preset-btn" data-preset="subtle">Subtle</button>
+      <button class="preset-btn active" data-preset="medium">Medium</button>
+      <button class="preset-btn" data-preset="heavy">Heavy</button>
+    </div>
+
+    <div class="control-group slider-wrap">
+      <label>Fine-tune:</label>
+      <input type="range" id="intensitySlider" min="0" max="100" value="50">
+      <span class="slider-val" id="sliderVal">50</span>
+    </div>
+
+    <div class="view-toggle">
+      <button class="active" data-view="side">Side by Side</button>
+      <button data-view="toggle">Toggle</button>
+    </div>
+
+    <div class="action-btns">
+      <button class="btn btn-secondary" id="reprocessBtn">Re-process</button>
+      <button class="btn btn-primary" id="downloadBtn" disabled>Download</button>
+    </div>
+  </div>
+
+  <!-- Side-by-side view -->
+  <div class="image-display" id="sideBySide">
+    <div class="side-by-side">
+      <div class="panel">
+        <span class="panel-label">Original</span>
+        <canvas id="origCanvas"></canvas>
+      </div>
+      <div class="panel">
+        <span class="panel-label">iPhone 5</span>
+        <canvas id="procCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toggle view -->
+  <div class="image-display" id="toggleView">
+    <div class="toggle-view">
+      <span class="toggle-label" id="toggleLabel">Original</span>
+      <canvas id="toggleCanvas"></canvas>
+    </div>
+    <div class="toggle-switch-wrap">
+      <button id="toggleBtn">Show iPhone 5</button>
+    </div>
+  </div>
+</main>
+
+<div class="processing-overlay" id="overlay">
+  <div class="processing-box">
+    <div class="spinner"></div>
+    <p>Applying iPhone 5 filter...</p>
+  </div>
+</div>
+
+<footer>All processing happens in your browser. No images are uploaded anywhere.</footer>
+
+<script>
+// ──────── Web Worker (inline blob) ────────
+const workerCode = `
+'use strict';
+
+// Intensity multiplier from 0.0 to 1.0
+let intensityMul = 0.5;
+
+self.onmessage = function(e) {
+  const { imageData, width, height, intensity } = e.data;
+  intensityMul = intensity;
+  const pixels = new Uint8ClampedArray(imageData);
+
+  // 1. Warm color grading
+  warmColorGrade(pixels, width, height);
+
+  // 2. Reduce dynamic range
+  compressDynamicRange(pixels, width, height);
+
+  // 3. Reduce contrast then boost saturation
+  adjustContrastSaturation(pixels, width, height);
+
+  // 4. Luminance noise / grain
+  addGrain(pixels, width, height);
+
+  // 5. Vignette
+  applyVignette(pixels, width, height);
+
+  // 6. Purple fringe near bright regions
+  applyPurpleFringe(pixels, width, height);
+
+  self.postMessage({ pixels: pixels.buffer, width, height }, [pixels.buffer]);
+};
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+function clamp(v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
+
+function warmColorGrade(px, w, h) {
+  const rBoost = lerp(5, 25, intensityMul);
+  const gBoost = lerp(2, 8, intensityMul);
+  const bReduce = lerp(8, 35, intensityMul);
+  for (let i = 0, len = w * h * 4; i < len; i += 4) {
+    px[i]     = clamp(px[i] + rBoost);
+    px[i + 1] = clamp(px[i + 1] + gBoost);
+    px[i + 2] = clamp(px[i + 2] - bReduce);
+  }
+}
+
+function compressDynamicRange(px, w, h) {
+  const strength = lerp(0.3, 1.0, intensityMul);
+  const shadowLift = 10 * strength;
+  const highlightPull = 20 * strength;
+  for (let i = 0, len = w * h * 4; i < len; i += 4) {
+    for (let c = 0; c < 3; c++) {
+      let v = px[i + c];
+      if (v > 200) {
+        v -= (v - 200) * (highlightPull / 55);
+      } else if (v < 50) {
+        v += (50 - v) * (shadowLift / 50);
+      }
+      px[i + c] = clamp(v);
+    }
+  }
+}
+
+function adjustContrastSaturation(px, w, h) {
+  const contrastReduce = lerp(0.97, 0.88, intensityMul);
+  const satBoost = lerp(1.05, 1.25, intensityMul);
+  for (let i = 0, len = w * h * 4; i < len; i += 4) {
+    // Reduce contrast
+    px[i]     = clamp((px[i] - 128) * contrastReduce + 128);
+    px[i + 1] = clamp((px[i + 1] - 128) * contrastReduce + 128);
+    px[i + 2] = clamp((px[i + 2] - 128) * contrastReduce + 128);
+    // Boost saturation
+    const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+    px[i]     = clamp(lum + (px[i] - lum) * satBoost);
+    px[i + 1] = clamp(lum + (px[i + 1] - lum) * satBoost);
+    px[i + 2] = clamp(lum + (px[i + 2] - lum) * satBoost);
+  }
+}
+
+function addGrain(px, w, h) {
+  const noiseMax = lerp(8, 30, intensityMul);
+  // Simple xorshift PRNG for speed
+  let seed = 12345;
+  function rand() {
+    seed ^= seed << 13;
+    seed ^= seed >> 17;
+    seed ^= seed << 5;
+    return ((seed >>> 0) % 1000) / 1000;
+  }
+  for (let i = 0, len = w * h * 4; i < len; i += 4) {
+    const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+    // More noise in shadows/midtones, less in highlights
+    const factor = 1.0 - (lum / 255) * 0.4;
+    const noise = (rand() - 0.5) * 2 * noiseMax * factor;
+    px[i]     = clamp(px[i] + noise);
+    px[i + 1] = clamp(px[i + 1] + noise);
+    px[i + 2] = clamp(px[i + 2] + noise);
+  }
+}
+
+function applyVignette(px, w, h) {
+  const strength = lerp(0.15, 0.55, intensityMul);
+  const cx = w / 2, cy = h / 2;
+  const maxDist = Math.sqrt(cx * cx + cy * cy);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const dx = x - cx, dy = y - cy;
+      const dist = Math.sqrt(dx * dx + dy * dy) / maxDist;
+      const vig = 1.0 - dist * dist * strength * 2;
+      const i = (y * w + x) * 4;
+      px[i]     = clamp(px[i] * vig);
+      px[i + 1] = clamp(px[i + 1] * vig);
+      px[i + 2] = clamp(px[i + 2] * vig);
+    }
+  }
+}
+
+function applyPurpleFringe(px, w, h) {
+  const strength = lerp(0.2, 1.0, intensityMul);
+  // Pre-compute luminance map
+  const lum = new Float32Array(w * h);
+  for (let i = 0, j = 0; j < w * h; i += 4, j++) {
+    lum[j] = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+  }
+
+  // Find edges between bright and dark areas
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = y * w + x;
+      const l = lum[idx];
+
+      // Look for high luminance gradient (edge near bright area)
+      const gradX = Math.abs(lum[idx + 1] - lum[idx - 1]);
+      const gradY = Math.abs(lum[idx + w] - lum[idx - w]);
+      const grad = (gradX + gradY) * 0.5;
+
+      // Fringe appears on bright edges
+      if (grad > 30 && l > 160) {
+        const fringeAmount = Math.min(1.0, (grad - 30) / 100) * strength * 0.5;
+        const i = idx * 4;
+        px[i]     = clamp(px[i] + 40 * fringeAmount);       // slight red
+        px[i + 1] = clamp(px[i + 1] - 10 * fringeAmount);   // reduce green
+        px[i + 2] = clamp(px[i + 2] + 60 * fringeAmount);   // boost blue -> purple
+      }
+    }
+  }
+}
+`;
+
+const workerBlob = new Blob([workerCode], { type: 'application/javascript' });
+const workerUrl = URL.createObjectURL(workerBlob);
+
+// ──────── State ────────
+let originalImage = null;   // HTMLImageElement
+let processedData = null;   // ImageData of final result
+let currentView = 'side';   // 'side' | 'toggle'
+let showingOriginal = true; // for toggle view
+let currentIntensity = 50;
+let processing = false;
+
+// ──────── DOM refs ────────
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+const controls = document.getElementById('controls');
+const overlay = document.getElementById('overlay');
+const downloadBtn = document.getElementById('downloadBtn');
+const reprocessBtn = document.getElementById('reprocessBtn');
+const intensitySlider = document.getElementById('intensitySlider');
+const sliderVal = document.getElementById('sliderVal');
+const sideBySideEl = document.getElementById('sideBySide');
+const toggleViewEl = document.getElementById('toggleView');
+const origCanvas = document.getElementById('origCanvas');
+const procCanvas = document.getElementById('procCanvas');
+const toggleCanvas = document.getElementById('toggleCanvas');
+const toggleLabel = document.getElementById('toggleLabel');
+const toggleBtn = document.getElementById('toggleBtn');
+
+// ──────── Upload handling ────────
+uploadZone.addEventListener('click', () => fileInput.click());
+
+uploadZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  uploadZone.classList.add('drag-over');
+});
+
+uploadZone.addEventListener('dragleave', () => {
+  uploadZone.classList.remove('drag-over');
+});
+
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length) handleFile(fileInput.files[0]);
+});
+
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      originalImage = img;
+      processImage();
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ──────── Preset / Slider ────────
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const presets = { subtle: 20, medium: 50, heavy: 85 };
+    const val = presets[btn.dataset.preset];
+    intensitySlider.value = val;
+    sliderVal.textContent = val;
+    currentIntensity = val;
+  });
+});
+
+intensitySlider.addEventListener('input', () => {
+  const val = parseInt(intensitySlider.value);
+  sliderVal.textContent = val;
+  currentIntensity = val;
+  // Clear preset active states
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  if (val === 20) document.querySelector('[data-preset=subtle]').classList.add('active');
+  else if (val === 50) document.querySelector('[data-preset=medium]').classList.add('active');
+  else if (val === 85) document.querySelector('[data-preset=heavy]').classList.add('active');
+});
+
+reprocessBtn.addEventListener('click', () => {
+  if (originalImage && !processing) processImage();
+});
+
+// ──────── View toggle ────────
+document.querySelectorAll('.view-toggle button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.view-toggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentView = btn.dataset.view;
+    updateDisplay();
+  });
+});
+
+toggleBtn.addEventListener('click', () => {
+  showingOriginal = !showingOriginal;
+  toggleBtn.textContent = showingOriginal ? 'Show iPhone 5' : 'Show Original';
+  toggleLabel.textContent = showingOriginal ? 'Original' : 'iPhone 5';
+  drawToggleView();
+});
+
+// ──────── Processing Pipeline ────────
+function processImage() {
+  if (!originalImage || processing) return;
+  processing = true;
+  overlay.classList.add('visible');
+  downloadBtn.disabled = true;
+
+  // Use requestAnimationFrame to ensure overlay renders before heavy work
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    runPipeline();
+  }));
+}
+
+function runPipeline() {
+  const img = originalImage;
+  const ow = img.naturalWidth;
+  const oh = img.naturalHeight;
+
+  const intensity = currentIntensity / 100;
+
+  // ── Step 1: Downscale then upscale (loss of sensor detail) ──
+  const scaleFactor = lerp(0.6, 0.25, intensity);
+  const sw = Math.max(1, Math.round(ow * scaleFactor));
+  const sh = Math.max(1, Math.round(oh * scaleFactor));
+
+  const offSmall = new OffscreenCanvas(sw, sh);
+  const ctxSmall = offSmall.getContext('2d');
+  ctxSmall.drawImage(img, 0, 0, sw, sh);
+
+  const offFull = new OffscreenCanvas(ow, oh);
+  const ctxFull = offFull.getContext('2d');
+  // Use low-quality upscale for blocky artifacts
+  ctxFull.imageSmoothingEnabled = true;
+  ctxFull.imageSmoothingQuality = 'low';
+  ctxFull.drawImage(offSmall, 0, 0, ow, oh);
+
+  // ── Step 8: Barrel distortion ──
+  const distorted = applyBarrelDistortion(ctxFull, ow, oh, intensity);
+  ctxFull.putImageData(distorted, 0, 0);
+
+  // ── Step 6: Edge blur (soft periphery) ──
+  applyEdgeBlur(ctxFull, ow, oh, intensity);
+
+  // ── Steps 2-7: Pixel-level processing in Web Worker ──
+  const imageData = ctxFull.getImageData(0, 0, ow, oh);
+
+  const worker = new Worker(workerUrl);
+  worker.onmessage = function(e) {
+    const { pixels, width, height } = e.data;
+    const result = new ImageData(new Uint8ClampedArray(pixels), width, height);
+    processedData = result;
+    processing = false;
+    overlay.classList.remove('visible');
+    controls.classList.remove('hidden');
+    downloadBtn.disabled = false;
+    showingOriginal = true;
+    toggleBtn.textContent = 'Show iPhone 5';
+    toggleLabel.textContent = 'Original';
+    updateDisplay();
+    worker.terminate();
+  };
+
+  worker.postMessage(
+    { imageData: imageData.data.buffer, width: ow, height: oh, intensity },
+    [imageData.data.buffer]
+  );
+}
+
+// ── Barrel Distortion ──
+function applyBarrelDistortion(ctx, w, h, intensity) {
+  const src = ctx.getImageData(0, 0, w, h);
+  const dst = ctx.createImageData(w, h);
+  const sp = src.data, dp = dst.data;
+  const cx = w / 2, cy = h / 2;
+  const maxR = Math.sqrt(cx * cx + cy * cy);
+  const k = lerp(0.02, 0.12, intensity); // distortion coefficient
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const dx = (x - cx) / maxR;
+      const dy = (y - cy) / maxR;
+      const r2 = dx * dx + dy * dy;
+      const factor = 1 + k * r2;
+      const srcX = cx + dx * factor * maxR;
+      const srcY = cy + dy * factor * maxR;
+
+      const sx = Math.round(srcX);
+      const sy = Math.round(srcY);
+
+      const di = (y * w + x) * 4;
+      if (sx >= 0 && sx < w && sy >= 0 && sy < h) {
+        const si = (sy * w + sx) * 4;
+        dp[di] = sp[si];
+        dp[di + 1] = sp[si + 1];
+        dp[di + 2] = sp[si + 2];
+        dp[di + 3] = sp[si + 3];
+      } else {
+        dp[di + 3] = 255; // black border
+      }
+    }
+  }
+  return dst;
+}
+
+// ── Edge Blur (center sharp, periphery blurred) ──
+function applyEdgeBlur(ctx, w, h, intensity) {
+  const blurAmount = lerp(0.5, 3, intensity);
+  // Save sharp version
+  const sharpData = ctx.getImageData(0, 0, w, h);
+
+  // Draw blurred version
+  ctx.save();
+  ctx.filter = `blur(${blurAmount}px)`;
+  ctx.drawImage(ctx.canvas, 0, 0);
+  ctx.restore();
+
+  // Blend: center uses sharp, edges use blurred
+  const blurredData = ctx.getImageData(0, 0, w, h);
+  const cx = w / 2, cy = h / 2;
+  const maxDist = Math.sqrt(cx * cx + cy * cy);
+  const sd = sharpData.data, bd = blurredData.data;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const dx = x - cx, dy = y - cy;
+      const dist = Math.sqrt(dx * dx + dy * dy) / maxDist;
+      // Smooth transition: center sharp, edges blurred
+      const blurMix = Math.min(1, Math.max(0, (dist - 0.3) / 0.5));
+      const i = (y * w + x) * 4;
+      bd[i]     = sd[i] * (1 - blurMix) + bd[i] * blurMix;
+      bd[i + 1] = sd[i + 1] * (1 - blurMix) + bd[i + 1] * blurMix;
+      bd[i + 2] = sd[i + 2] * (1 - blurMix) + bd[i + 2] * blurMix;
+    }
+  }
+
+  ctx.putImageData(blurredData, 0, 0);
+}
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+// ──────── Display ────────
+function updateDisplay() {
+  if (!processedData) return;
+
+  sideBySideEl.classList.remove('visible');
+  toggleViewEl.classList.remove('visible');
+
+  if (currentView === 'side') {
+    sideBySideEl.classList.add('visible');
+    drawSideBySide();
+  } else {
+    toggleViewEl.classList.add('visible');
+    drawToggleView();
+  }
+}
+
+function drawSideBySide() {
+  const img = originalImage;
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+
+  // Calculate display dimensions (cap at reasonable viewport size)
+  const maxDisplay = 560;
+  const scale = Math.min(1, maxDisplay / Math.max(w, h));
+  const dw = Math.round(w * scale);
+  const dh = Math.round(h * scale);
+
+  // Original
+  origCanvas.width = dw;
+  origCanvas.height = dh;
+  const octx = origCanvas.getContext('2d');
+  octx.drawImage(img, 0, 0, dw, dh);
+
+  // Processed
+  procCanvas.width = dw;
+  procCanvas.height = dh;
+  const pctx = procCanvas.getContext('2d');
+  // Draw processed data to temp canvas at full size, then scale down
+  const tmp = new OffscreenCanvas(w, h);
+  const tctx = tmp.getContext('2d');
+  tctx.putImageData(processedData, 0, 0);
+  pctx.drawImage(tmp, 0, 0, dw, dh);
+}
+
+function drawToggleView() {
+  const img = originalImage;
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+
+  const maxDisplay = 900;
+  const scale = Math.min(1, maxDisplay / Math.max(w, h));
+  const dw = Math.round(w * scale);
+  const dh = Math.round(h * scale);
+
+  toggleCanvas.width = dw;
+  toggleCanvas.height = dh;
+  const ctx = toggleCanvas.getContext('2d');
+
+  if (showingOriginal) {
+    ctx.drawImage(img, 0, 0, dw, dh);
+  } else {
+    const tmp = new OffscreenCanvas(w, h);
+    const tctx = tmp.getContext('2d');
+    tctx.putImageData(processedData, 0, 0);
+    ctx.drawImage(tmp, 0, 0, dw, dh);
+  }
+}
+
+// ──────── Download ────────
+downloadBtn.addEventListener('click', () => {
+  if (!processedData) return;
+  const w = processedData.width;
+  const h = processedData.height;
+  const c = new OffscreenCanvas(w, h);
+  const ctx = c.getContext('2d');
+  ctx.putImageData(processedData, 0, 0);
+
+  c.convertToBlob({ type: 'image/jpeg', quality: 0.85 }).then(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'iphone5_photo.jpg';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+});
+</script>
+</body>
+</html>
